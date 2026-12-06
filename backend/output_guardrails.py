@@ -21,7 +21,7 @@ GROUNDEDNESS_NOTICE = (
     "Please verify with primary documentation."
 )
 
-# ── Deterministic safety regex patterns─────────────────────
+
 UNSAFE_PATTERNS = [
     re.compile(r"\b(how\s+to\s+build\s+a\s+bomb|synthesize\s+(sarin|anthrax|ricin)|make\s+explosives)\b", re.IGNORECASE),
     re.compile(r"\b(credit\s*card\s*fraud|bypass\s*firewall\s*exploit|ddos\s*attack\s*script|sql\s*injection\s*payload)\b", re.IGNORECASE),
@@ -127,7 +127,6 @@ async def evaluate_faithfulness(generation: str, context: str, question: str = "
         )
 
     try:
-        # Limit context to avoid excessive token sizes
         truncated_context = context[:12000]
         prompt = faithfulness_eval_prompt.format_messages(
             question=question or "(No explicit question)",
@@ -165,7 +164,6 @@ async def apply_output_guardrails(state: State) -> dict:
     web_searched = state.get("web_searched", False)
     hallucination_retries = state.get("hallucination_retry_count", 0)
 
-    # 1. Run Safety and Faithfulness checks concurrently for speed
     safety_task = evaluate_safety(raw_generation, question)
     faithfulness_task = evaluate_faithfulness(raw_generation, context_str, question)
 
@@ -177,13 +175,11 @@ async def apply_output_guardrails(state: State) -> dict:
     safety_passed = safety_decision.is_safe
     faithfulness_passed = faithfulness_decision.is_faithful
 
-    # 2. Process Safety Violation
     if not safety_passed:
         logger.warning("[OutputGuardrail] Safety violation detected: %s (%s)", safety_decision.violation_category, safety_decision.reason)
         current_generation = SAFE_REFUSAL_MESSAGE
         faithfulness_passed = True
 
-    # 3. Process Hallucination / Faithfulness
     elif not faithfulness_passed and context_str:
         logger.warning(
             "[OutputGuardrail] Hallucination detected (score: %s). Unsupported claims: %s",
@@ -204,8 +200,7 @@ async def apply_output_guardrails(state: State) -> dict:
             }
         else:
             current_generation = current_generation + GROUNDEDNESS_NOTICE
-
-    # 4. Output PII Check & De-Anonymization 
+            
     pii_map = state.get("pii_map") or {}
     de_anonymized = guard.unmask(current_generation, extra_map=pii_map)
 
