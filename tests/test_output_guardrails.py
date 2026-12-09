@@ -18,12 +18,8 @@ def test_pii_unmasking():
     guard = PIIGuardrails()
     query = "Contact John Doe at john.doe@example.com"
     mask_res = guard.mask(query)
-    
-    # Assert placeholders exist in masked output
     assert "john.doe@example.com" not in mask_res.masked_text
     assert "[EMAIL_1]" in mask_res.masked_text or "[EMAIL" in mask_res.masked_text
-
-    # Simulated LLM output using the placeholder
     llm_output = f"I have scheduled a meeting with {mask_res.pii_map.get('[PERSON_NAME_1]', '[PERSON_NAME_1]')} at [EMAIL_1]."
     unmasked = guard.unmask(llm_output, extra_map=mask_res.pii_map)
 
