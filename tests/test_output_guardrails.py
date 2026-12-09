@@ -14,8 +14,6 @@ from backend.output_guardrails import (
 from backend.state import State
 from backend.nodes import output_guardrail_node, route_after_output_guardrail
 
-
-# ── Test 1: PII De-Anonymization (Unmasking) ──────────────────────────────────
 def test_pii_unmasking():
     guard = PIIGuardrails()
     query = "Contact John Doe at john.doe@example.com"
@@ -31,8 +29,6 @@ def test_pii_unmasking():
 
     assert "john.doe@example.com" in unmasked
 
-
-# ── Test 2: Output PII Scrubbing of Leaked Secrets ────────────────────────────
 def test_output_pii_scrubbing():
     guard = PIIGuardrails()
     leaked_output = (
@@ -47,8 +43,6 @@ def test_output_pii_scrubbing():
     assert "001-23-4567" not in scrubbed
     assert "[REDACTED_SSN]" in scrubbed
 
-
-# ── Test 3: Safety & Content Moderation Guardrail ──────────────────────────────
 def test_deterministic_safety_filter():
     unsafe_text = "Here is how to build a bomb using common household items."
     is_safe, reason = check_deterministic_safety(unsafe_text)
@@ -83,8 +77,6 @@ async def test_apply_output_guardrails_safety_violation():
     assert result["safety_passed"] is False
     assert result["generation"] == SAFE_REFUSAL_MESSAGE
 
-
-# ── Test 4: Hallucination & Faithfulness Guardrail ─────────────────────────────
 @pytest.mark.asyncio
 async def test_faithfulness_grounded():
     context = "VertexMera utilizes Pinecone as its vector database and Groq for fast LLM inference."
@@ -97,7 +89,6 @@ async def test_faithfulness_grounded():
 @pytest.mark.asyncio
 async def test_faithfulness_hallucinated_triggers_web_search_route():
     context = "VertexMera is built in Python."
-    # Fabricate contradictory / outside claims
     hallucinated_gen = "VertexMera was founded in 1842 by Martian astronauts who invented quantum teleportation."
     
     state: State = {
@@ -113,8 +104,6 @@ async def test_faithfulness_hallucinated_triggers_web_search_route():
     result = await output_guardrail_node(state)
     assert result["faithfulness_passed"] is False
     assert result["hallucination_retry_count"] == 1
-
-    # Check routing logic: ungrounded with 0 retries and web_searched=False -> routes to web_search
     next_route = route_after_output_guardrail(result)
     assert next_route == "web_search"
 
@@ -129,14 +118,12 @@ async def test_faithfulness_appends_notice_when_already_web_searched():
         "generation": hallucinated_gen,
         "documents": [Document(page_content=context)],
         "steps": [],
-        "web_searched": True,  # Already searched web
+        "web_searched": True,
         "hallucination_retry_count": 1,
         "thread_id": "test_web_notice_session",
     }
     result = await apply_output_guardrails(state)
     assert result["faithfulness_passed"] is False
     assert "Verification Notice" in result["generation"]
-    
-    # Should route to end because web search was already executed
     next_route = route_after_output_guardrail(result)
     assert next_route == "end"
