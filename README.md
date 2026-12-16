@@ -2,7 +2,7 @@
 
 #  VertexMera — CRAG AI System
 
-### Privacy-First Corrective Retrieval Augmented Generation
+### Corrective Retrieval Augmented Generation
 
 <img src="https://readme-typing-svg.demolab.com?font=Syne&weight=700&size=22&pause=1000&color=FF8C00&center=true&vCenter=true&width=700&lines=Sanitize+%E2%86%92+Retrieve+%E2%86%92+Grade+%E2%86%92+Correct+%E2%86%92+Generate;Powered+by+LangGraph+%2B+Pinecone+%2B+Groq;Zero-PII+Vector+Storage+%7C+Live+Web+Fallback" alt="Typing SVG" />
 
