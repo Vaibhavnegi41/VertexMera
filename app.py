@@ -148,7 +148,7 @@ def run_stream(async_gen_factory):
             if item is DONE:
                 break
             yield item
-        fut.result()  # re-raise any exception from the thread
+        fut.result()  
 
 
 embedding_model = get_embedding_model()
@@ -210,14 +210,11 @@ def format_markdown_to_html(text: str) -> str:
     """Converts markdown asterisks, code blocks, lists, and formatting into clean HTML."""
     if not text:
         return ""
-    
-    # 1. Strip accidental raw HTML tags to ensure clean word-based text output
+
     cleaned = re.sub(r'</?(?:div|span|p|section|article|header|footer|script|style)[^>]*>', '', text)
     
-    # 2. Escape HTML entities
     safe = cleaned.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    
-    # 3. Code blocks ```...``` (if code was explicitly provided)
+
     def replace_code_block(match):
         code = match.group(2).strip()
         return (
@@ -226,23 +223,18 @@ def format_markdown_to_html(text: str) -> str:
             f'font-size:0.85rem;color:#f4f4f5;margin:8px 0;"><code>{code}</code></pre>'
         )
     safe = re.sub(r'```([a-zA-Z0-9_-]*)\n?(.*?)```', replace_code_block, safe, flags=re.DOTALL)
-    
-    # 4. Inline code `...`
     safe = re.sub(
         r'`([^`]+)`',
         r'<code style="background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:4px;font-family:monospace;font-size:0.88em;color:#ffffff;">\1</code>',
         safe
     )
-    
-    # 5. Bold **text** or __text__
+
     safe = re.sub(r'\*\*(.+?)\*\*', r'<strong style="color:#ffffff;font-weight:700;">\1</strong>', safe)
     safe = re.sub(r'__(.+?)__', r'<strong style="color:#ffffff;font-weight:700;">\1</strong>', safe)
-    
-    # 6. Italic *text* or _text_
+
     safe = re.sub(r'\*([^*]+)\*', r'<em>\1</em>', safe)
     safe = re.sub(r'_([^_]+)_', r'<em>\1</em>', safe)
-    
-    # 7. Bullet and numbered lists
+
     lines = safe.split('\n')
     formatted_lines = []
     in_list = False
@@ -276,12 +268,9 @@ def format_markdown_to_html(text: str) -> str:
         formatted_lines.append(f'</{list_type}>')
     
     res = "\n".join(formatted_lines)
-    # 8. Convert double linebreaks to spacing, single linebreaks to <br>
     res = res.replace("\n\n", "<br><br>").replace("\n", "<br>")
     return res
 
-
-# CSS Styling
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap');
@@ -818,9 +807,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-
-
-# Sidebar
 with st.sidebar:
     st.markdown("### Knowledge Base")
     st.markdown("Upload a PDF to embed it into Pinecone.")
@@ -855,8 +841,7 @@ with st.sidebar:
 
                     os.unlink(tmp_path)
                     st.success(f"Success: {len(chunks)} PII-redacted chunks embedded securely.")
-
-                    # Generate suggested questions from the PDF
+                    
                     with st.spinner("Generating suggested questions..."):
                         try:
                             from backend.config import model as llm
@@ -884,8 +869,6 @@ with st.sidebar:
                 except Exception as e:
                     st.error(f"Error: {str(e)}")
 
-
-    # ── RECENTS CHAT CONVERSATION HISTORY (SNAPSHOT 2) ──
     st.markdown("---")
     
     st.markdown('<div class="new-chat-btn">', unsafe_allow_html=True)
@@ -922,8 +905,6 @@ with st.sidebar:
     else:
         st.markdown("<div style='color:#52525b;font-size:0.82rem;padding:4px 0 10px;font-style:italic;'>No recent chats yet</div>", unsafe_allow_html=True)
 
-
-# Hero Header
 st.markdown("""
 <div class="hero-wrap">
     <div class="hero-badge">Corrective RAG · v1.0</div>
@@ -933,8 +914,6 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-
-# Suggested Questions
 if st.session_state.suggested_questions and len(st.session_state.messages) == 0:
     st.markdown('<div class="section-label">Suggested questions from your document</div>', unsafe_allow_html=True)
     cols = st.columns(2)
@@ -944,8 +923,6 @@ if st.session_state.suggested_questions and len(st.session_state.messages) == 0:
                 st.session_state._pending_question = question
                 st.rerun()
 
-
-# Chat Display
 if st.session_state.messages:
     st.markdown('<div class="section-label">Conversation</div>', unsafe_allow_html=True)
 
@@ -1005,8 +982,7 @@ if st.session_state.messages:
 
     full_chat_html = f'<div class="chat-container">{"".join(chat_rows)}</div>'
     st.markdown(full_chat_html, unsafe_allow_html=True)
-
-    # ── HITL (HUMAN-IN-THE-LOOP) ACTION BUTTON ──
+    
     if st.session_state.messages and st.session_state.messages[-1]["role"] == "assistant":
         latest_msg = st.session_state.messages[-1]
         if latest_msg.get("web_searched") and not latest_msg.get("is_detailed"):
@@ -1053,8 +1029,6 @@ if st.session_state.messages:
                         st.error(f"Error expanding explanation: {hitl_err}")
             st.markdown('</div>', unsafe_allow_html=True)
 
-
-# Query Input Form (Handles Enter key, click, and multiple queries seamlessly)
 pending = st.session_state.pop("_pending_question", None)
 
 with st.form(key="query_form", clear_on_submit=True):
@@ -1066,14 +1040,12 @@ with st.form(key="query_form", clear_on_submit=True):
     )
     submit_btn = st.form_submit_button("Generate Answer", use_container_width=True)
 
-# Determine active query to run
 active_query = ""
 if pending:
     active_query = pending
 elif submit_btn and query_input and query_input.strip():
     active_query = query_input.strip()
 
-# Pipeline Execution — streaming
 if active_query:
     st.session_state.messages.append({
         "role": "user",
@@ -1094,7 +1066,6 @@ if active_query:
             "pii_redacted": False,
         }
 
-        # ── Status + streaming placeholder ──────────────────────────────────
         status_ph = st.empty()
         bubble_ph = st.empty()
 
@@ -1118,8 +1089,6 @@ if active_query:
         for event in run_stream(_event_stream):
             kind = event.get("event", "")
             name = event.get("name", "")
-
-            # ── Detect entry into the generate (or detailed-web) node ──────
             if kind == "on_chain_start" and name in ("generate", "generate_detailed_web_node"):
                 in_generate_node = True
                 status_ph.markdown(
@@ -1127,8 +1096,6 @@ if active_query:
                     ' Generating answer…</div>',
                     unsafe_allow_html=True
                 )
-
-            # ── Stream tokens from the LLM while inside the generate node ──
             elif kind == "on_chat_model_stream" and in_generate_node:
                 chunk = event.get("data", {}).get("chunk")
                 token = ""
@@ -1147,14 +1114,11 @@ if active_query:
                         f'</div>',
                         unsafe_allow_html=True
                     )
-
-            # ── Capture final graph output from the last on_chain_end ──────
             elif kind == "on_chain_end" and name in ("LangGraph", "output_guardrail", "generate", "generate_detailed_web_node"):
                 output = event.get("data", {}).get("output") or {}
                 if isinstance(output, dict) and (output.get("generation") or output.get("steps")):
                     final_state = output
 
-        # ── Tear down transient UI elements ────────────────────────────────
         status_ph.empty()
         bubble_ph.empty()
 
@@ -1197,12 +1161,8 @@ if active_query:
 elif submit_btn and not query_input.strip():
     st.warning("Please enter a question first.")
 
-
-# Latest Result Details
 if st.session_state.messages and st.session_state.messages[-1]["role"] == "assistant":
     last_msg = st.session_state.messages[-1]
-
-    # Pipeline Trace
     if last_msg.get("steps"):
         st.markdown('<div class="section-label">Pipeline trace (latest)</div>', unsafe_allow_html=True)
 
@@ -1235,8 +1195,6 @@ if st.session_state.messages and st.session_state.messages[-1]["role"] == "assis
             steps_html += f'<div style="color:#71717a;font-size:0.78rem;text-align:right;margin-top:4px">{last_msg["time"]}s</div>'
 
         st.markdown(steps_html, unsafe_allow_html=True)
-
-    # Relevant Chunks Panel in Main View
     docs_to_show = last_msg.get("docs", [])
     if docs_to_show:
         with st.expander(f"Retrieved Context Chunks ({len(docs_to_show)})", expanded=False):
