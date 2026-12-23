@@ -16,7 +16,6 @@
 
 It is also **privacy-first**: a hybrid PII guardrail sanitizes documents *before* they are embedded and sanitizes questions *before* they reach any external LLM, so private data never leaves your pipeline.
 
-> Because blindly trusting Google results is so 2020 — VertexMera actually reads, judges, and fact-checks before it answers.
 
 ---
 
